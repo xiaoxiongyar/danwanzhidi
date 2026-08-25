@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>弹丸之地1 - 联机版</title>
+    <title>弹丸之地 - 联机版</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
+        /* 完整样式，与之前相同 */
         :root { --board-size: 52px; --cell-gap: 3px; }
         * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
         body { font-family:'Microsoft YaHei',sans-serif; background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); min-height:100vh; display:flex; justify-content:center; align-items:center; padding:15px; }
@@ -231,6 +232,9 @@
                 if (this.isHost && this.conn && this.conn.open) { 
                     this.send({ type: 'gameStart' }); 
                     if (this.onGameStart) this.onGameStart(); 
+                } else {
+                    console.warn('无法开始游戏：连接未就绪');
+                    alert('连接尚未就绪，请等待对方加入或检查网络后重试。');
                 }
             }
             send(data) { 
@@ -244,6 +248,7 @@
             }
             getRoomId() { return this.roomId; }
             getPlayerId() { return this.playerId; }
+            isConnected() { return this.connected && this.conn && this.conn.open; }
         }
 
         // ==================== 游戏主类 ====================
@@ -489,7 +494,14 @@
                         this.showMessage('正在连接房间...');
                     } else this.showMessage('请输入4位房间号');
                 });
-                document.getElementById('btnStartGame').addEventListener('click', () => { this.network.startGame(); this.showMessage('游戏开始！'); });
+                document.getElementById('btnStartGame').addEventListener('click', () => {
+                    if (!this.network.isConnected()) {
+                        alert('连接尚未就绪，请确认对方已加入且网络正常。');
+                        return;
+                    }
+                    this.network.startGame();
+                    this.showMessage('游戏开始！');
+                });
                 document.getElementById('btnLeaveRoom').addEventListener('click', () => { this.network.leave(); this.showLobby(); });
                 document.getElementById('btnSnipe').addEventListener('click', () => this.selectAction('snipe'));
                 document.getElementById('btnScout').addEventListener('click', () => this.selectAction('scout'));
