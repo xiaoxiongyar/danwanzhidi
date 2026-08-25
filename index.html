@@ -6,7 +6,6 @@
     <title>弹丸之地 - 联机版</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        /* 完整样式，与之前相同 */
         :root { --board-size: 52px; --cell-gap: 3px; }
         * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
         body { font-family:'Microsoft YaHei',sans-serif; background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); min-height:100vh; display:flex; justify-content:center; align-items:center; padding:15px; }
@@ -190,8 +189,6 @@
                     console.log('Incoming connection from: ' + conn.peer);
                     this.conn = conn;
                     this.setupConnection(conn);
-                    this.send({ type: 'connectionReady' });
-                    if (this.onPeerJoin) this.onPeerJoin(2);
                 });
 
                 this.peer.on('disconnected', () => { 
@@ -212,7 +209,14 @@
                 conn.on('open', () => { 
                     console.log('Connection established'); 
                     this.connected = true;
-                    if (!this.isHost) this.send({ type: 'guestReady' });
+                    if (this.isHost) {
+                        // 房主等待 guestReady 消息
+                    } else {
+                        // 加入者发送 guestReady
+                        this.send({ type: 'guestReady' });
+                        alert('已成功加入房间！');
+                    }
+                    if (this.onPeerJoin) this.onPeerJoin(2);
                 });
                 conn.on('data', (data) => { 
                     console.log('Received data:', data); 
@@ -233,7 +237,6 @@
                     this.send({ type: 'gameStart' }); 
                     if (this.onGameStart) this.onGameStart(); 
                 } else {
-                    console.warn('无法开始游戏：连接未就绪');
                     alert('连接尚未就绪，请等待对方加入或检查网络后重试。');
                 }
             }
@@ -286,6 +289,7 @@
                     if (this.myPlayerId === 1) {
                         document.getElementById('btnStartGame').style.display = 'block';
                         this.showMessage('玩家2已加入，点击"开始游戏"开始对战');
+                        alert('玩家2已进入房间！');
                     }
                 };
                 this.network.onGameStart = () => { this.startGame(); };
@@ -299,8 +303,13 @@
             handleNetworkMessage(data) {
                 switch(data.type) {
                     case 'gameStart': this.startGame(); break;
-                    case 'connectionReady': this.showMessage('已连接，等待房主开始游戏'); break;
-                    case 'guestReady': break;
+                    case 'guestReady':
+                        // 房主收到加入者就绪
+                        if (this.myPlayerId === 1) {
+                            alert('玩家2已进入房间！');
+                            document.getElementById('btnStartGame').style.display = 'block';
+                        }
+                        break;
                     case 'piecePlaced': this.applyPiecePlacement(data.board, data.index, data.pieceType, data.setupOrder); break;
                     case 'setupConfirmed': this.confirmed[data.player] = true; this.checkBothConfirmed(); break;
                     case 'turnEnd': this.handleRemoteTurnEnd(); break;
