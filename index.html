@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1v1战术棋牌对抗 - 免费在线联机对战游戏</title>
+    <meta name="description" content="1v1战术棋牌对抗游戏，支持远程联机对战。包含狙击手、侦察兵、统帅、科技兵等多种棋子，策略性极强，免费在线玩。">
+    <meta name="keywords" content="在线游戏,棋牌游戏,战术游戏,联机对战,1v1游戏,免费游戏">
+    <meta property="og:title" content="1v1战术棋牌对抗 - 在线联机对战">
+    <meta property="og:description" content="策略性极强的1v1战术棋牌游戏，支持远程联机，免费在线玩。">
+    <meta property="og:type" content="website">
+    <meta name="robots" content="index, follow">
+    <style>
+        :root {
+            --board-size: 52px;
+            --cell-gap: 3px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            max-width: 450px;
+            width: 100%;
+        }
+
+        .connection-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .connection-panel h3 {
+            margin-bottom: 15px;
+            color: #f1c40f;
+        }
+
+        .connection-panel input {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #3498db;
+            margin: 5px;
+            width: 200px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+        }
+
+        .connection-panel .btn {
+            margin: 5px;
+        }
+
+        .room-id-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2ecc71;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(46, 204, 113, 0.2);
+            border-radius: 8px;
+        }
+
+        .connection-status {
+            font-size: 13px;
+            color: #f39c12;
+            margin-top: 10px;
+        }
+
+        .action-banner {
+            background: linear-gradient(135deg, #f39c12 0%, #e74c3c 100%);
+            color: #fff;
+            text-align: center;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .player-info.active {
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.5);
+        }
+
+        .player-info .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #34495e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .player-info.p1 .avatar { background: #3498db; }
+        .player-info.p2 .avatar { background: #e74c3c; }
+
+        .score-display {
+            font-size: 12px;
+            font-weight: bold;
+            color: #f1c40f;
+        }
+
+        .turn-indicator {
+            text-align: center;
+            font-size: 15px;
+            color: #f1c40f;
+            margin: 8px 0;
+            padding: 8px;
+            background: rgba(241, 196, 15, 0.1);
+            border-radius: 8px;
+        }
+
+        .phase-indicator {
+            text-align: center;
+            color: #fff;
+            font-size: 12px;
+            margin-bottom: 8px;
+            opacity: 0.8;
+        }
+
+        .message {
+            text-align: center;
+            color: #f1c40f;
+            font-size: 13px;
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(241, 196, 15, 0.1);
+            border-radius: 8px;
+            min-height: 35px;
+        }
+
+        .boards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 15px 0;
+        }
+
+        .board-wrapper {
+            text-align: center;
+        }
+
+        .board-label {
+            color: #fff;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .board {
+            display: inline-grid;
+            grid-template-columns: repeat(6, var(--board-size));
+            grid-template-rows: repeat(6, var(--board-size));
+            gap: var(--cell-gap);
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px;
+            border-radius: 10px;
+        }
+
+        .cell {
+            width: var(--board-size);
+            height: var(--board-size);
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 5px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .cell:hover { background: rgba(255, 255, 255, 0.25); }
+        .cell.ally { background: rgba(52, 152, 219, 0.5); cursor: pointer; }
+
+        .cell.exposed-red {
+            background: rgba(231, 76, 60, 0.7) !important;
+            border: 2px solid #e74c3c !important;
+            animation: redPulse 1s infinite;
+        }
+
+        .cell.exposed-orange {
+            background: rgba(243, 156, 18, 0.7) !important;
+            border: 2px solid #f39c12 !important;
+            animation: orangePulse 1s infinite;
+        }
+
+        .cell.highlight {
+            background: rgba(46, 204, 113, 0.5);
+            cursor: pointer;
+            animation: pulse 0.8s infinite;
+        }
+
+        .cell.in-range {
+            background: rgba(155, 89, 182, 0.4);
+            cursor: pointer;
+        }
+
+        .cell.scout-range {
+            background: rgba(52, 152, 219, 0.6) !important;
+            cursor: pointer;
+            animation: bluePulse 0.8s infinite;
+            border: 2px solid #3498db !important;
+        }
+
+        .cell.selectable {
+            background: rgba(46, 204, 113, 0.7) !important;
+            cursor: pointer;
+            animation: greenPulse 0.8s infinite;
+            border: 3px solid #2ecc71 !important;
+        }
+
+        .cell.has-sniper {
+            box-shadow: inset 0 0 0 3px #f39c12 !important;
+        }
+
+        .cell.has-decoy {
+            border: 2px dashed #f39c12 !important;
+            background: rgba(241, 196, 15, 0.2) !important;
+        }
+
+        .cell .piece-icon {
+            font-size: 26px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .cell .sniper-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #f39c12;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            z-index: 3;
+            animation: badgePulse 1s infinite;
+        }
+
+        .cell .decoy-icon {
+            position: absolute;
+            bottom: -4px;
+            left: -4px;
+            font-size: 14px;
+            z-index: 3;
+        }
+
+        .cell .health-bar {
+            position: absolute;
+            bottom: 2px;
+            left: 2px;
+            right: 2px;
+            height: 3px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 2px;
+        }
+
+        .cell .health-bar .hp {
+            height: 100%;
+            background: #2ecc71;
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .btn {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #fff;
+            flex: 1;
+            min-width: 70px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-snipe { background: #e74c3c; }
+        .btn-scout { background: #3498db; }
+        .btn-move { background: #2ecc71; }
+        .btn-commander { background: #f39c12; }
+        .btn-tech { background: #9b59b6; }
+        .btn-end { background: #34495e; }
+        .btn-create-room { background: #27ae60; }
+        .btn-join-room { background: #2980b9; }
+        .btn-confirm {
+            background: #27ae60;
+            width: 100%;
+            margin-top: 8px;
+            padding: 12px;
+            font-size: 15px;
+            display: none;
+        }
+        .btn-scout-confirm {
+            background: #2980b9;
+            width: 100%;
+            margin-top: 8px;
+            padding: 12px;
+            font-size: 15px;
+            display: none;
+        }
+
+        .direction-selector {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .direction-selector h3 {
+            color: #fff;
+            margin-bottom: 15px;
+        }
+
+        .direction-btn {
+            display: inline-block;
+            margin: 0 10px;
+            padding: 15px 25px;
+            font-size: 18px;
+            border: 2px solid #3498db;
+            background: #2980b9;
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .direction-btn:hover {
+            background: #3498db;
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(241, 196, 15, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(241, 196, 15, 0.8); }
+        }
+
+        @keyframes redPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(231, 76, 60, 0.8); }
+            50% { box-shadow: 0 0 25px rgba(231, 76, 60, 1); }
+        }
+
+        @keyframes orangePulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(243, 156, 18, 0.8); }
+            50% { box-shadow: 0 0 25px rgba(243, 156, 18, 1); }
+        }
+
+        @keyframes greenPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(46, 204, 113, 0.8); }
+            50% { box-shadow: 0 0 25px rgba(46, 204, 113, 1); }
+        }
+
+        @keyframes bluePulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(52, 152, 219, 0.8); }
+            50% { box-shadow: 0 0 25px rgba(52, 152, 219, 1); }
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --board-size: 46px;
+                --cell-gap: 2px;
+            }
+            .btn {
+                padding: 8px 10px;
+                font-size: 11px;
+            }
+            .piece-icon {
+                font-size: 22px !important;
+            }
+            .player-info {
+                font-size: 12px;
+                padding: 6px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="connection-panel" id="connectionPanel">
+            <h3>🎮 远程联机对战</h3>
+            <button class="btn btn-create-room" onclick="createRoom()">🔗 创建房间</button>
+            <div class="room-id-display" id="roomIdDisplay" style="display:none;"></div>
+            <div style="margin-top:10px;">
+                <input type="text" id="joinRoomInput" placeholder="输入房间ID">
+                <button class="btn btn-join-room" onclick="joinRoom()">🚪 加入房间</button>
+            </div>
+            <div class="connection-status" id="connectionStatus">等待连接...</div>
+        </div>
+
+        <div id="gameArea" style="display:none;">
+            <div class="action-banner" id="actionBanner"></div>
+            <div class="game-header">
+                <div class="player-info p1 active" id="player1Info">
+                    <div class="avatar">👤</div>
+                    <span id="player1Label">玩家1</span>
+                    <span class="score-display">棋子: 4</span>
+                </div>
+                <div style="color:#fff; font-size:16px;">VS</div>
+                <div class="player-info p2" id="player2Info">
+                    <div class="avatar">👤</div>
+                    <span id="player2Label">玩家2</span>
+                    <span class="score-display">棋子: 4</span>
+                </div>
+            </div>
+            <div class="turn-indicator" id="turnIndicator"></div>
+            <div class="phase-indicator" id="phaseIndicator"></div>
+            <div class="message" id="message">等待对手...</div>
+            <div class="boards-container">
+                <div class="board-wrapper">
+                    <div class="board-label">玩家1 棋盘</div>
+                    <div class="board" id="board1"></div>
+                </div>
+                <div class="board-wrapper">
+                    <div class="board-label">玩家2 棋盘</div>
+                    <div class="board" id="board2"></div>
+                </div>
+            </div>
+            <button class="btn btn-confirm" id="btnConfirm">✅ 确认布置完成</button>
+            <button class="btn btn-scout-confirm" id="btnScoutConfirm">✅ 确认侦察</button>
+            <div class="controls">
+                <button class="btn btn-snipe" id="btnSnipe">🔫 狙击</button>
+                <button class="btn btn-scout" id="btnScout">🔍 侦察</button>
+                <button class="btn btn-move" id="btnMove">🚶 移动</button>
+                <button class="btn btn-commander" id="btnCommander">⭐ 统帅</button>
+                <button class="btn btn-tech" id="btnTech">💡 科技</button>
+                <button class="btn btn-end" id="btnEnd">✅ 结束</button>
+            </div>
+        </div>
+    </div>
+    <div class="direction-selector" id="directionSelector">
+        <h3>选择侦察方向</h3>
+        <button class="direction-btn" id="dirHorizontal">横向 1×3</button>
+        <button class="direction-btn" id="dirVertical">纵向 1×3</button>
+    </div>
+
+    <script>
+        // ==================== 联机管理（使用PeerJS P2P） ====================
+        let peer = null;
+        let conn = null;
+        let myPlayerNumber = null;
+        let isConnected = false;
+
+        function createRoom() {
+            peer = new Peer();
+            peer.on('open', (id) => {
+                document.getElementById('roomIdDisplay').style.display = 'block';
+                document.getElementById('roomIdDisplay').textContent = '房间ID: ' + id;
+                document.getElementById('connectionStatus').textContent = '等待对手加入...';
+            });
+            peer.on('connection', (connection) => {
+                conn = connection;
+                setupConnection();
+            });
+            peer.on('error', (err) => {
+                document.getElementById('connectionStatus').textContent = '错误: ' + err.message;
+            });
+        }
+
+        function joinRoom() {
+            const roomId = document.getElementById('joinRoomInput').value.trim();
+            if (!roomId) { alert('请输入房间ID'); return; }
+            peer = new Peer();
+            peer.on('open', () => {
+                conn = peer.connect(roomId);
+                setupConnection();
+            });
+            peer.on('error', (err) => {
+                document.getElementById('connectionStatus').textContent = '连接失败: ' + err.message;
+            });
+        }
+
+        function setupConnection() {
+            conn.on('open', () => {
+                isConnected = true;
+                document.getElementById('connectionStatus').textContent = '✅ 已连接！';
+                if (!myPlayerNumber) {
+                    myPlayerNumber = 1;
+                    conn.send({ type: 'assignPlayer', player: 2 });
+                    startOnlineGame(1);
+                }
+            });
+            conn.on('data', (data) => {
+                handleRemoteData(data);
+            });
+            conn.on('close', () => {
+                isConnected = false;
+                document.getElementById('connectionStatus').textContent = '连接断开';
+            });
+        }
+
+        function handleRemoteData(data) {
+            if (data.type === 'assignPlayer') {
+                myPlayerNumber = data.player;
+                startOnlineGame(myPlayerNumber);
+            } else if (data.type === 'gameAction') {
+                receiveRemoteAction(data.action);
+            }
+        }
+
+        function startOnlineGame(playerNumber) {
+            document.getElementById('connectionPanel').style.display = 'none';
+            document.getElementById('gameArea').style.display = 'block';
+            if (playerNumber === 1) {
+                document.getElementById('player1Label').textContent = '玩家1（你）';
+                document.getElementById('player2Label').textContent = '玩家2（对手）';
+            } else {
+                document.getElementById('player1Label').textContent = '玩家1（对手）';
+                document.getElementById('player2Label').textContent = '玩家2（你）';
+            }
+            game.startGame(playerNumber);
+        }
+
+        function sendRemoteAction(action) {
+            if (conn && isConnected) {
+                conn.send({ type: 'gameAction', action });
+            }
+        }
+
+        function receiveRemoteAction(action) {
+            if (game) {
+                game.applyRemoteAction(action);
+            }
+        }
+
+        // ==================== 游戏核心 ====================
+        class Game {
+            constructor() {
+                this.boardSize = 6;
+                this.currentPlayer = 1;
+                this.phase = 'setup';
+                this.setupCount = {1:0, 2:0};
+                this.setupOrder = {1:[], 2:[]};
+                this.confirmed = {1:false, 2:false};
+                this.selectedPiece = null;
+                this.selectedAction = null;
+                this.exposedCells = [];
+                this.exposureTurn = 0;
+                this.exposurePlayer = null;
+                this.currentTurnActions = 0;
+                this.maxActions = 1;
+                this.pendingSniperSelection = false;
+                this.scoutDirection = null;
+                this.scoutTarget = null;
+                this.scoutRangeCells = [];
+                this.decoysPlaced = {1:0, 2:0};
+                this.commanderSkillUsed = {1:false, 2:false};
+                this.pieces = {1:[], 2:[]};
+                this.myPlayerNumber = null;
+                this.isMyTurn = false;
+                this.init();
+            }
+
+            init() {
+                this.createBoards();
+                this.setupEventListeners();
+                this.updateDisplay();
+            }
+
+            startGame(playerNumber) {
+                this.myPlayerNumber = playerNumber;
+                this.isMyTurn = (playerNumber === 1);
+                this.phase = 'setup';
+                this.showMessage(`你是玩家${playerNumber}，请布置棋子`);
+                this.updateDisplay();
+            }
+
+            createBoards() {
+                for (let b = 1; b <= 2; b++) {
+                    const boardEl = document.getElementById(`board${b}`);
+                    boardEl.innerHTML = '';
+                    for (let i = 0; i < this.boardSize * this.boardSize; i++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.board = b;
+                        cell.dataset.index = i;
+                        cell.addEventListener('click', () => this.onCellClick(b, i));
+                        boardEl.appendChild(cell);
+                    }
+                }
+            }
+
+            setupEventListeners() {
+                document.getElementById('btnSnipe').addEventListener('click', () => this.selectAction('snipe'));
+                document.getElementById('btnScout').addEventListener('click', () => this.selectAction('scout'));
+                document.getElementById('btnMove').addEventListener('click', () => this.selectAction('move'));
+                document.getElementById('btnCommander').addEventListener('click', () => this.useCommanderSkill());
+                document.getElementById('btnTech').addEventListener('click', () => this.selectAction('tech'));
+                document.getElementById('btnEnd').addEventListener('click', () => this.endTurn());
+                document.getElementById('btnConfirm').addEventListener('click', () => this.confirmSetup());
+                document.getElementById('btnScoutConfirm').addEventListener('click', () => this.showScoutDirectionSelector());
+                document.getElementById('dirHorizontal').addEventListener('click', () => this.setScoutDirection('horizontal'));
+                document.getElementById('dirVertical').addEventListener('click', () => this.setScoutDirection('vertical'));
+            }
+
+            getPieceTypes() {
+                return [
+                    { type: 'scout', name: '侦察兵', icon: '🔭', originalIcon: '🔭' },
+                    { type: 'sniper', name: '狙击手', icon: '🎯', originalIcon: '🎯' },
+                    { type: 'commander', name: '统帅', icon: '⭐', originalIcon: '⭐' },
+                    { type: 'tech', name: '科技兵', icon: '💡', originalIcon: '💡' }
+                ];
+            }
+
+            canPlacePiece(board, index) {
+                return !this.pieces[board].some(p => p.position === index);
+            }
+
+            placePiece(board, index) {
+                if (this.phase !== 'setup') return;
+                if (board !== this.myPlayerNumber) {
+                    this.showMessage('请在自己的棋盘上布置棋子');
+                    return;
+                }
+                if (!this.isMyTurn) {
+                    this.showMessage('等待对方行动');
+                    return;
+                }
+
+                const existingPieceIndex = this.pieces[board].findIndex(p => p.position === index);
+                if (existingPieceIndex !== -1) {
+                    const existingPiece = this.pieces[board][existingPieceIndex];
+                    const pieceType = existingPiece.type;
+                    this.pieces[board].splice(existingPieceIndex, 1);
+                    const orderIdx = this.setupOrder[this.myPlayerNumber].indexOf(pieceType);
+                    if (orderIdx !== -1) {
+                        this.setupOrder[this.myPlayerNumber].splice(orderIdx, 1);
+                    }
+                    this.setupCount[this.myPlayerNumber]--;
+                    this.showMessage(`已取消${existingPiece.name}的布置 (${this.setupCount[this.myPlayerNumber]}/4)`);
+                    this.clearHighlights();
+                    this.updateDisplay();
+                    this.sendSync();
+                    return;
+                }
+
+                if (this.setupCount[this.myPlayerNumber] >= 4) {
+                    this.showMessage('已经布置完4个棋子，请点击确认');
+                    return;
+                }
+
+                if (!this.canPlacePiece(board, index)) {
+                    this.showMessage('该位置已有棋子');
+                    return;
+                }
+
+                const pieceTypes = this.getPieceTypes();
+                const allTypes = ['scout', 'sniper', 'commander', 'tech'];
+                let nextType = null;
+                for (const type of allTypes) {
+                    if (!this.setupOrder[this.myPlayerNumber].includes(type)) {
+                        nextType = type;
+                        break;
+                    }
+                }
+
+                const pieceType = pieceTypes.find(p => p.type === nextType);
+                const piece = {
+                    ...pieceType,
+                    position: index,
+                    hp: pieceType.type === 'commander' ? 2 : 1,
+                    maxHp: pieceType.type === 'commander' ? 2 : 1,
+                    isSniper: pieceType.type === 'sniper',
+                    alive: true,
+                    decoys: [],
+                    originalIcon: pieceType.icon
+                };
+
+                this.pieces[board].push(piece);
+                this.setupOrder[this.myPlayerNumber].push(pieceType.type);
+                this.setupCount[this.myPlayerNumber]++;
+
+                this.showMessage(`布置了${piece.name} (${this.setupCount[this.myPlayerNumber]}/4)`);
+                if (this.setupCount[this.myPlayerNumber] === 4) {
+                    this.showMessage('布置完成，请点击确认按钮');
+                }
+
+                this.selectedAction = null;
+                this.selectedPiece = null;
+                this.clearHighlights();
+                this.updateDisplay();
+                this.sendSync();
+            }
+
+            confirmSetup() {
+                if (this.phase !== 'setup') return;
+                if (this.setupCount[this.myPlayerNumber] < 4) {
+                    this.showMessage('请先布置完4个棋子');
+                    return;
+                }
+                this.confirmed[this.myPlayerNumber] = true;
+                this.showMessage('确认完成，等待对方...');
+                this.sendSync();
+                if (this.confirmed[1] && this.confirmed[2]) {
+                    this.phase = 'play';
+                    this.currentPlayer = 1;
+                    this.currentTurnActions = 0;
+                    this.maxActions = 1;
+                    this.isMyTurn = (this.myPlayerNumber === 1);
+                    this.showMessage('游戏开始！');
+                    document.getElementById('btnConfirm').style.display = 'none';
+                }
+                this.updateDisplay();
+            }
+
+            onCellClick(board, index) {
+                if (!this.isMyTurn && this.phase === 'play') {
+                    this.showMessage('等待对方行动');
+                    return;
+                }
+                if (this.phase === 'setup') {
+                    this.placePiece(board, index);
+                    return;
+                }
+                if (this.phase !== 'play') return;
+                if (this.pendingSniperSelection) {
+                    this.selectSniperInheritor(board, index);
+                    return;
+                }
+                if (this.selectedAction) {
+                    this.executeAction(board, index);
+                }
+            }
+
+            selectAction(action) {
+                if (this.phase !== 'play') {
+                    this.showMessage('游戏还未开始');
+                    return;
+                }
+                if (!this.isMyTurn) {
+                    this.showMessage('等待对方行动');
+                    return;
+                }
+                if (this.pendingSniperSelection) {
+                    this.showMessage('请先选择狙击手继承人');
+                    return;
+                }
+                this.selectedAction = action;
+                this.clearHighlights();
+                document.getElementById('btnScoutConfirm').style.display = 'none';
+                switch(action) {
+                    case 'snipe':
+                        this.showMessage('选择要狙击的位置');
+                        this.showActionBanner('选择了狙击技能');
+                        this.highlightEnemyBoard();
+                        break;
+                    case 'scout':
+                        this.showMessage('选择要侦察的位置');
+                        this.showActionBanner('选择了侦察技能');
+                        this.highlightEnemyBoard();
+                        break;
+                    case 'move':
+                        this.showMessage('选择要移动的棋子');
+                        this.showActionBanner('选择了移动');
+                        this.highlightAllyPieces();
+                        break;
+                    case 'tech':
+                        this.showMessage('选择要布置诱饵的位置');
+                        this.showActionBanner('选择了科技技能');
+                        this.highlightOwnBoard();
+                        break;
+                }
+            }
+
+            showActionBanner(message) {
+                const banner = document.getElementById('actionBanner');
+                banner.textContent = message;
+                banner.style.display = 'block';
+                setTimeout(() => { banner.style.display = 'none'; }, 3000);
+            }
+
+            executeAction(board, index) {
+                const enemyBoard = this.myPlayerNumber === 1 ? 2 : 1;
+                switch(this.selectedAction) {
+                    case 'snipe':
+                        if (board === enemyBoard) this.snipe(index);
+                        break;
+                    case 'scout':
+                        if (board === enemyBoard) {
+                            this.scoutTarget = index;
+                            this.showScoutRange(index, enemyBoard);
+                            document.getElementById('btnScoutConfirm').style.display = 'block';
+                        }
+                        break;
+                    case 'move':
+                        if (board === this.myPlayerNumber) {
+                            if (!this.selectedPiece) this.selectPieceToMove(index);
+                            else this.movePiece(index);
+                        }
+                        break;
+                    case 'tech':
+                        if (board === this.myPlayerNumber) this.placeDecoy(index);
+                        break;
+                }
+            }
+
+            showScoutRange(targetIndex, enemyBoard) {
+                this.clearHighlights();
+                this.scoutRangeCells = [];
+                const targetRow = Math.floor(targetIndex / 6);
+                const targetCol = targetIndex % 6;
+                for (let c = Math.max(0, targetCol - 1); c <= Math.min(5, targetCol + 1); c++) {
+                    const index = targetRow * 6 + c;
+                    this.scoutRangeCells.push({ index, direction: 'horizontal' });
+                }
+                for (let r = Math.max(0, targetRow - 1); r <= Math.min(5, targetRow + 1); r++) {
+                    const index = r * 6 + targetCol;
+                    this.scoutRangeCells.push({ index, direction: 'vertical' });
+                }
+                const cells = document.querySelectorAll(`#board${enemyBoard} .cell`);
+                this.scoutRangeCells.forEach(({ index }) => {
+                    cells[index].classList.add('scout-range');
+                });
+            }
+
+            showScoutDirectionSelector() {
+                if (!this.scoutTarget) return;
+                document.getElementById('directionSelector').style.display = 'block';
+            }
+
+            setScoutDirection(direction) {
+                this.scoutDirection = direction;
+                document.getElementById('directionSelector').style.display = 'none';
+                document.getElementById('btnScoutConfirm').style.display = 'none';
+                this.performScout();
+            }
+
+            performScout() {
+                if (!this.scoutTarget || !this.scoutDirection) return;
+                const enemyBoard = this.myPlayerNumber === 1 ? 2 : 1;
+                const scout = this.pieces[this.myPlayerNumber].find(p => p.type === 'scout' && p.alive);
+                if (!scout) { this.showMessage('没有存活的侦察兵'); return; }
+                const targetRow = Math.floor(this.scoutTarget / 6);
+                const targetCol = this.scoutTarget % 6;
+                let found = false;
+                if (this.scoutDirection === 'horizontal') {
+                    for (let c = Math.max(0, targetCol - 1); c <= Math.min(5, targetCol + 1); c++) {
+                        const checkIndex = targetRow * 6 + c;
+                        if (this.pieces[enemyBoard].some(p => p.position === checkIndex && p.alive)) { found = true; break; }
+                    }
+                } else {
+                    for (let r = Math.max(0, targetRow - 1); r <= Math.min(5, targetRow + 1); r++) {
+                        const checkIndex = r * 6 + targetCol;
+                        if (this.pieces[enemyBoard].some(p => p.position === checkIndex && p.alive)) { found = true; break; }
+                    }
+                }
+                if (found) {
+                    this.showActionBanner('🔍 侦察结果：该区域有敌方棋子！');
+                    this.showMessage('侦察结果：该区域有敌方棋子！');
+                } else {
+                    this.showActionBanner('🔍 侦察结果：该区域没有敌方棋子');
+                    this.showMessage('侦察结果：该区域没有敌方棋子');
+                }
+                this.scoutTarget = null;
+                this.scoutDirection = null;
+                this.scoutRangeCells = [];
+                this.currentTurnActions++;
+                this.selectedAction = null;
+                this.clearHighlights();
+                this.updateDisplay();
+                this.sendSync();
+                if (this.currentTurnActions >= this.maxActions) this.endTurn();
+            }
+
+            selectPieceToMove(index) {
+                const piece = this.pieces[this.myPlayerNumber].find(p => p.position === index && p.alive);
+                if (piece) {
+                    this.selectedPiece = piece;
+                    this.showMessage(`选中${piece.name}，选择移动目标位置`);
+                    this.highlightMoveRange(piece);
+                }
+            }
+
+            movePiece(targetIndex) {
+                if (!this.selectedPiece) return;
+                if (!this.canMoveTo(this.selectedPiece, targetIndex)) {
+                    this.showMessage('无法移动到该位置');
+                    return;
+                }
+                if (this.pieces[this.myPlayerNumber].some(p => p.position === targetIndex && p.alive)) {
+                    this.showMessage('该位置已有己方棋子');
+                    return;
+                }
+                this.selectedPiece.position = targetIndex;
+                this.selectedAction = null;
+                this.selectedPiece = null;
+                this.clearHighlights();
+                this.updateDisplay();
+                this.showMessage('移动完成');
+                this.currentTurnActions++;
+                this.sendSync();
+                if (this.currentTurnActions >= this.maxActions) this.endTurn();
+            }
+
+            canMoveTo(piece, targetIndex) {
+                const currentRow = Math.floor(piece.position / 6);
+                const currentCol = piece.position % 6;
+                const targetRow = Math.floor(targetIndex / 6);
+                const targetCol = targetIndex % 6;
+                const rowDiff = Math.abs(currentRow - targetRow);
+                const colDiff = Math.abs(currentCol - targetCol);
+                return (rowDiff <= 1 && colDiff <= 2) || (rowDiff <= 2 && colDiff <= 1);
+            }
+
+            snipe(targetIndex) {
+                const enemyBoard = this.myPlayerNumber === 1 ? 2 : 1;
+                const sniper = this.pieces[this.myPlayerNumber].find(p => p.isSniper && p.alive);
+                if (!sniper) { this.showMessage('没有存活的狙击手'); return; }
+
+                this.exposedCells = [];
+                this.exposureTurn = 0;
+                this.exposurePlayer = null;
+
+                this.exposeSniperRandom(sniper);
+                this.updateDisplay();
+                this.checkDecoyTrigger(targetIndex, sniper, enemyBoard);
+
+                const targetPiece = this.pieces[enemyBoard].find(p => p.position === targetIndex && p.alive);
+
+                if (targetPiece) {
+                    targetPiece.hp--;
+                    if (targetPiece.hp <= 0) {
+                        targetPiece.alive = false;
+                        this.showMessage(`狙击成功！击杀对方${targetPiece.name}`);
+                        if (targetPiece.isSniper) {
+                            this.showMessage('对方狙击手阵亡！等待对方选择继承人');
+                            this.pendingSniperSelection = true;
+                            this.highlightSniperCandidates(enemyBoard);
+                            this.updateDisplay();
+                            this.sendSync();
+                            return;
+                        }
+                        this.checkWinCondition();
+                    } else {
+                        this.showMessage(`狙击命中！对方${targetPiece.name}剩余${targetPiece.hp}点生命`);
+                    }
+                } else {
+                    this.showMessage('狙击落空');
+                }
+
+                this.currentTurnActions++;
+                this.selectedAction = null;
+                this.clearActionHighlights();
+                this.updateDisplay();
+                this.sendSync();
+                if (this.currentTurnActions >= this.maxActions) this.endTurn();
+            }
+
+            exposeSniperRandom(sniper) {
+                const sniperRow = Math.floor(sniper.position / 6);
+                const sniperCol = sniper.position % 6;
+                const isHorizontal = Math.random() < 0.5;
+                let cells = [];
+                if (isHorizontal) {
+                    const startRow = Math.max(0, Math.min(4, sniperRow - Math.floor(Math.random() * 2)));
+                    const startCol = Math.max(0, Math.min(3, sniperCol - Math.floor(Math.random() * 3)));
+                    for (let r = 0; r < 2; r++) {
+                        for (let c = 0; c < 3; c++) {
+                            const row = startRow + r;
+                            const col = startCol + c;
+                            if (row >= 0 && row < 6 && col >= 0 && col < 6) cells.push({ row, col });
+                        }
+                    }
+                } else {
+                    const startRow = Math.max(0, Math.min(3, sniperRow - Math.floor(Math.random() * 3)));
+                    const startCol = Math.max(0, Math.min(4, sniperCol - Math.floor(Math.random() * 2)));
+                    for (let r = 0; r < 3; r++) {
+                        for (let c = 0; c < 2; c++) {
+                            const row = startRow + r;
+                            const col = startCol + c;
+                            if (row >= 0 && row < 6 && col >= 0 && col < 6) cells.push({ row, col });
+                        }
+                    }
+                }
+                const includesSniper = cells.some(c => c.row === sniperRow && c.col === sniperCol);
+                if (!includesSniper) cells.push({ row: sniperRow, col: sniperCol });
+                cells.forEach(({ row, col }) => {
+                    this.exposedCells.push({ 
+                        board: this.myPlayerNumber, 
+                        index: row * 6 + col,
+                        visibleTo: 'all',
+                        type: 'orange'
+                    });
+                });
+                this.exposurePlayer = this.myPlayerNumber;
+                this.exposureTurn = 0;
+                this.showMessage('狙击手位置已暴露（橙色区域）');
+                this.showActionBanner('🎯 狙击手大概位置已暴露！');
+            }
+
+            checkDecoyTrigger(targetIndex, sniper, enemyBoard) {
+                const techPieces = this.pieces[enemyBoard].filter(p => p.type === 'tech' && p.alive);
+                let decoyTriggered = false;
+                techPieces.forEach(tech => {
+                    if (tech.decoys && tech.decoys.length > 0) {
+                        tech.decoys = tech.decoys.filter(decoyPos => {
+                            if (decoyPos === targetIndex) {
+                                decoyTriggered = true;
+                                const sniperRow = Math.floor(sniper.position / 6);
+                                const sniperCol = sniper.position % 6;
+                                const startRow = sniperRow === 5 ? 4 : sniperRow;
+                                const startCol = sniperCol === 5 ? 4 : sniperCol;
+                                for (let r = 0; r < 2; r++) {
+                                    for (let c = 0; c < 2; c++) {
+                                        const row = startRow + r;
+                                        const col = startCol + c;
+                                        if (row >= 0 && row < 6 && col >= 0 && col < 6) {
+                                            const idx = row * 6 + col;
+                                            this.exposedCells = this.exposedCells.filter(e => 
+                                                !(e.board === this.myPlayerNumber && e.index === idx && e.type === 'orange')
+                                            );
+                                            this.exposedCells.push({ 
+                                                board: this.myPlayerNumber, 
+                                                index: idx,
+                                                visibleTo: 'all',
+                                                type: 'red'
+                                            });
+                                        }
+                                    }
+                                }
+                                this.showMessage('💡 诱饵触发！狙击手2×2位置暴露（红色优先）');
+                                this.showActionBanner('💡 诱饵触发！狙击手位置暴露');
+                                return false;
+                            }
+                            return true;
+                        });
+                    }
+                });
+                if (decoyTriggered) {
+                    this.updateDisplay();
+                }
+            }
+
+            highlightSniperCandidates(player) {
+                this.clearHighlights();
+                const candidates = this.pieces[player].filter(p => p.alive && !p.isSniper);
+                if (candidates.length === 0) {
+                    this.showMessage('没有可继承的棋子！');
+                    this.pendingSniperSelection = false;
+                    return;
+                }
+                candidates.forEach(piece => {
+                    const cells = document.querySelectorAll(`#board${player} .cell`);
+                    const cell = cells[piece.position];
+                    cell.classList.add('selectable');
+                    if (!cell.querySelector('.piece-icon')) {
+                        const iconSpan = document.createElement('span');
+                        iconSpan.className = 'piece-icon';
+                        iconSpan.textContent = piece.originalIcon || piece.icon;
+                        cell.appendChild(iconSpan);
+                    }
+                });
+                this.showMessage('⚠️ 请点击绿色高亮的棋子继承狙击能力！');
+                this.showActionBanner('🎯 需要选择狙击手继承人！');
+            }
+
+            selectSniperInheritor(board, index) {
+                if (!this.pendingSniperSelection) return;
+                const piece = this.pieces[board].find(p => p.position === index && p.alive && !p.isSniper);
+                if (piece) {
+                    piece.isSniper = true;
+                    this.pendingSniperSelection = false;
+                    this.clearHighlights();
+                    this.showMessage('✅ 棋子继承了狙击能力！');
+                    this.showActionBanner('🎯 狙击能力已传承！');
+                    this.currentTurnActions++;
+                    this.selectedAction = null;
+                    this.updateDisplay();
+                    this.sendSync();
+                    if (this.currentTurnActions >= this.maxActions) this.endTurn();
+                }
+            }
+
+            useCommanderSkill() {
+                const commander = this.pieces[this.myPlayerNumber].find(p => p.type === 'commander' && p.alive);
+                if (!commander) { this.showMessage('没有存活的统帅'); return; }
+                if (this.commanderSkillUsed[this.myPlayerNumber]) {
+                    this.showMessage('统帅技能已使用过');
+                    return;
+                }
+                if (this.currentTurnActions > 0) {
+                    this.showMessage('统帅技能只能在回合开始使用');
+                    return;
+                }
+                this.maxActions = 2;
+                this.commanderSkillUsed[this.myPlayerNumber] = true;
+                this.showActionBanner('激活了统帅技能');
+                this.showMessage('统帅技能激活！本回合可以行动两次');
+                this.updateDisplay();
+                this.sendSync();
+            }
+
+            placeDecoy(targetIndex) {
+                const tech = this.pieces[this.myPlayerNumber].find(p => p.type === 'tech' && p.alive);
+                if (!tech) { this.showMessage('没有存活的科技兵'); return; }
+                if (this.decoysPlaced[this.myPlayerNumber] >= 3) {
+                    this.showMessage('诱饵数量已达上限（3个）');
+                    return;
+                }
+                if (this.pieces[this.myPlayerNumber].some(p => p.position === targetIndex && p.alive)) {
+                    this.showMessage('不能与己方棋子在同一格');
+                    return;
+                }
+                if (tech.decoys && tech.decoys.includes(targetIndex)) {
+                    this.showMessage('该位置已有诱饵');
+                    return;
+                }
+                if (!tech.decoys) tech.decoys = [];
+                tech.decoys.push(targetIndex);
+                this.decoysPlaced[this.myPlayerNumber]++;
+                this.showMessage(`诱饵已布置 (${this.decoysPlaced[this.myPlayerNumber]}/3)`);
+                this.showActionBanner('布置了诱饵');
+                this.currentTurnActions++;
+                this.selectedAction = null;
+                this.clearHighlights();
+                this.updateDisplay();
+                this.sendSync();
+                if (this.currentTurnActions >= this.maxActions) this.endTurn();
+            }
+
+            endTurn() {
+                if (this.phase !== 'play') return;
+                if (this.pendingSniperSelection) {
+                    this.showMessage('请先选择狙击手继承人');
+                    return;
+                }
+                this.isMyTurn = false;
+                this.currentTurnActions = 0;
+                this.maxActions = 1;
+                this.selectedAction = null;
+                this.selectedPiece = null;
+                this.clearHighlights();
+                this.exposureTurn++;
+                if (this.exposureTurn >= 2) {
+                    this.exposedCells = [];
+                    this.exposurePlayer = null;
+                    this.exposureTurn = 0;
+                }
+                this.updateDisplay();
+                this.showMessage('等待对方行动...');
+                this.sendSync();
+            }
+
+            sendSync() {
+                const state = {
+                    pieces: this.pieces,
+                    setupCount: this.setupCount,
+                    setupOrder: this.setupOrder,
+                    confirmed: this.confirmed,
+                    phase: this.phase,
+                    currentPlayer: this.currentPlayer,
+                    decoysPlaced: this.decoysPlaced,
+                    commanderSkillUsed: this.commanderSkillUsed,
+                    exposedCells: this.exposedCells,
+                    exposureTurn: this.exposureTurn
+                };
+                sendRemoteAction({ type: 'sync', state });
+            }
+
+            applyRemoteAction(action) {
+                if (action.type === 'sync') {
+                    const state = action.state;
+                    this.pieces = state.pieces;
+                    this.setupCount = state.setupCount;
+                    this.setupOrder = state.setupOrder;
+                    this.confirmed = state.confirmed;
+                    this.phase = state.phase;
+                    this.currentPlayer = state.currentPlayer;
+                    this.decoysPlaced = state.decoysPlaced;
+                    this.commanderSkillUsed = state.commanderSkillUsed;
+                    this.exposedCells = state.exposedCells;
+                    this.exposureTurn = state.exposureTurn;
+                    
+                    if (this.phase === 'play') {
+                        this.isMyTurn = (this.currentPlayer === this.myPlayerNumber);
+                        if (this.isMyTurn) {
+                            this.showMessage('你的回合');
+                        } else {
+                            this.showMessage('等待对方行动...');
+                        }
+                    } else if (this.phase === 'setup') {
+                        if (this.confirmed[this.myPlayerNumber]) {
+                            this.showMessage('等待对方布置...');
+                        }
+                    }
+                    
+                    this.updateDisplay();
+                }
+            }
+
+            checkWinCondition() {
+                const alivePieces1 = this.pieces[1].filter(p => p.alive).length;
+                const alivePieces2 = this.pieces[2].filter(p => p.alive).length;
+                if (alivePieces1 === 0 || alivePieces2 === 0) {
+                    this.phase = 'gameover';
+                    const winner = alivePieces1 > 0 ? 1 : 2;
+                    this.showMessage(`游戏结束！玩家${winner}获胜！`);
+                    this.updateDisplay();
+                }
+            }
+
+            clearHighlights() {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.classList.remove('highlight', 'in-range', 'selectable', 'scout-range');
+                });
+            }
+
+            clearActionHighlights() {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.classList.remove('highlight', 'in-range', 'selectable', 'scout-range');
+                });
+            }
+
+            highlightEnemyBoard() {
+                const enemyBoard = this.myPlayerNumber === 1 ? 2 : 1;
+                const cells = document.querySelectorAll(`#board${enemyBoard} .cell`);
+                cells.forEach(cell => cell.classList.add('in-range'));
+            }
+
+            highlightOwnBoard() {
+                const cells = document.querySelectorAll(`#board${this.myPlayerNumber} .cell`);
+                cells.forEach(cell => cell.classList.add('in-range'));
+            }
+
+            highlightAllyPieces() {
+                this.pieces[this.myPlayerNumber].forEach(piece => {
+                    if (piece.alive) {
+                        const cells = document.querySelectorAll(`#board${this.myPlayerNumber} .cell`);
+                        cells[piece.position].classList.add('highlight');
+                    }
+                });
+            }
+
+            highlightMoveRange(piece) {
+                const cells = document.querySelectorAll(`#board${this.myPlayerNumber} .cell`);
+                for (let i = 0; i < this.boardSize * this.boardSize; i++) {
+                    if (this.canMoveTo(piece, i)) cells[i].classList.add('in-range');
+                }
+            }
+
+            updateDisplay() {
+                this.updateBoards();
+                this.updatePlayerInfo();
+                this.updateTurnIndicator();
+                this.updateButtons();
+            }
+
+            updateBoards() {
+                for (let b = 1; b <= 2; b++) {
+                    const cells = document.querySelectorAll(`#board${b} .cell`);
+                    cells.forEach(cell => {
+                        cell.innerHTML = '';
+                        cell.classList.remove('ally', 'exposed-red', 'exposed-orange', 'has-sniper', 'has-decoy');
+                        const index = parseInt(cell.dataset.index);
+                        let showPieces = false;
+                        if (this.phase === 'setup') {
+                            showPieces = (b === this.myPlayerNumber);
+                        } else if (this.phase === 'play') {
+                            showPieces = (b === this.myPlayerNumber);
+                        }
+                        if (showPieces) {
+                            this.pieces[b].forEach(piece => {
+                                if (piece.position === index && piece.alive) {
+                                    cell.classList.add('ally');
+                                    if (piece.isSniper) cell.classList.add('has-sniper');
+                                    const displayIcon = piece.originalIcon || piece.icon;
+                                    cell.innerHTML = `
+                                        <span class="piece-icon">${displayIcon}</span>
+                                        ${piece.isSniper ? '<span class="sniper-badge">🎯</span>' : ''}
+                                        ${piece.maxHp > 1 ? `<div class="health-bar"><div class="hp" style="width: ${(piece.hp / piece.maxHp) * 100}%"></div></div>` : ''}
+                                    `;
+                                }
+                            });
+                            const techPiece = this.pieces[b].find(p => p.type === 'tech' && p.alive);
+                            if (techPiece && techPiece.decoys && techPiece.decoys.includes(index)) {
+                                cell.classList.add('has-decoy');
+                                cell.innerHTML += '<span class="decoy-icon">💡</span>';
+                            }
+                        }
+                        const isRedExposed = this.exposedCells.some(e => 
+                            e.board === b && e.index === index && e.type === 'red'
+                        );
+                        if (isRedExposed) {
+                            cell.classList.add('exposed-red');
+                        } else {
+                            const isOrangeExposed = this.exposedCells.some(e => 
+                                e.board === b && e.index === index && e.type === 'orange'
+                            );
+                            if (isOrangeExposed) cell.classList.add('exposed-orange');
+                        }
+                    });
+                }
+            }
+
+            updatePlayerInfo() {
+                const alive1 = this.pieces[1].filter(p => p.alive).length;
+                const alive2 = this.pieces[2].filter(p => p.alive).length;
+                document.querySelector('#player1Info .score-display').textContent = `棋子: ${alive1}`;
+                document.querySelector('#player2Info .score-display').textContent = `棋子: ${alive2}`;
+                document.querySelector('#player1Info').classList.toggle('active', this.currentPlayer === 1);
+                document.querySelector('#player2Info').classList.toggle('active', this.currentPlayer === 2);
+            }
+
+            updateTurnIndicator() {
+                const indicator = document.getElementById('turnIndicator');
+                const phaseIndicator = document.getElementById('phaseIndicator');
+                if (this.phase === 'setup') {
+                    indicator.textContent = `布置阶段 - 玩家${this.myPlayerNumber} (${this.setupCount[this.myPlayerNumber]}/4)`;
+                    phaseIndicator.textContent = '请在自己的棋盘上点击放置棋子';
+                } else if (this.phase === 'play') {
+                    if (this.pendingSniperSelection) {
+                        indicator.textContent = '⚠️ 需要选择狙击手继承人';
+                        phaseIndicator.textContent = '点击绿色高亮棋子继承狙击能力';
+                    } else {
+                        indicator.textContent = this.isMyTurn ? `你的回合 (行动: ${this.currentTurnActions}/${this.maxActions})` : '等待对方行动...';
+                        phaseIndicator.textContent = this.isMyTurn ? '选择行动类型，然后点击目标位置' : '';
+                    }
+                } else if (this.phase === 'gameover') {
+                    indicator.textContent = '游戏结束';
+                    phaseIndicator.textContent = '';
+                }
+            }
+
+            updateButtons() {
+                const isSetup = this.phase === 'setup';
+                const isPlay = this.phase === 'play';
+                const confirmBtn = document.getElementById('btnConfirm');
+                if (isSetup && this.setupCount[this.myPlayerNumber] === 4) {
+                    confirmBtn.style.display = 'block';
+                } else {
+                    confirmBtn.style.display = 'none';
+                }
+                const canAct = isPlay && this.isMyTurn && this.currentTurnActions < this.maxActions && !this.pendingSniperSelection;
+                document.getElementById('btnSnipe').disabled = !canAct;
+                document.getElementById('btnScout').disabled = !canAct;
+                document.getElementById('btnMove').disabled = !canAct;
+                document.getElementById('btnTech').disabled = !canAct;
+                document.getElementById('btnCommander').disabled = !canAct;
+                document.getElementById('btnEnd').disabled = !isPlay || !this.isMyTurn || this.pendingSniperSelection;
+            }
+
+            showMessage(msg) {
+                document.getElementById('message').textContent = msg;
+            }
+        }
+
+        const game = new Game();
+    </script>
+</body>
+</html>
