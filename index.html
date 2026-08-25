@@ -130,12 +130,26 @@
                 this.onPeerLeave = null;
                 this.onGameStart = null;
                 this.peerIdPrefix = 'danwan-';
+                this.connected = false;
             }
-            createRoom() { this.roomId = Math.floor(1000 + Math.random() * 9000).toString(); this.playerId = 1; this.isHost = true; this.initPeer(this.peerIdPrefix + this.roomId); return this.roomId; }
-            joinRoom(roomId) { this.roomId = roomId; this.playerId = 2; this.isHost = false; this.initPeer(); return true; }
+            createRoom() {
+                this.roomId = Math.floor(1000 + Math.random() * 9000).toString();
+                this.playerId = 1;
+                this.isHost = true;
+                this.initPeer(this.peerIdPrefix + this.roomId);
+                return this.roomId;
+            }
+            joinRoom(roomId) {
+                this.roomId = roomId;
+                this.playerId = 2;
+                this.isHost = false;
+                this.initPeer();
+                return true;
+            }
             initPeer(peerId) {
                 if (peerId) this.peer = new Peer(peerId, { debug: 1 });
                 else this.peer = new Peer({ debug: 1 });
+
                 this.peer.on('open', (id) => {
                     console.log('Peer opened: ' + id);
                     if (!this.isHost) {
@@ -145,26 +159,69 @@
                         this.setupConnection(this.conn);
                     }
                 });
+
                 this.peer.on('connection', (conn) => {
                     console.log('Incoming connection from: ' + conn.peer);
-                    this.conn = conn; this.setupConnection(conn);
+                    this.conn = conn;
+                    this.setupConnection(conn);
+                    // 房主收到连接后发送连接就绪消息
+                    this.send({ type: 'connectionReady' });
                     if (this.onPeerJoin) this.onPeerJoin(2);
                 });
-                this.peer.on('disconnected', () => { this.peer.reconnect(); });
+
+                this.peer.on('disconnected', () => {
+                    console.log('Peer disconnected, trying reconnect...');
+                    this.peer.reconnect();
+                });
+
                 this.peer.on('error', (err) => {
-                    if (err.type === 'unavailable-id') alert('房间号已被占用');
-                    else if (err.type === 'peer-unavailable') alert('找不到该房间');
-                    else if (err.type === 'network') alert('网络错误');
+                    console.error('PeerJS error:', err.type);
+                    if (err.type === 'unavailable-id') alert('房间号已被占用，请重新创建');
+                    else if (err.type === 'peer-unavailable') alert('无法找到该房间，请检查房间号或稍后再试');
+                    else if (err.type === 'network') alert('网络错误，请检查网络连接');
+                    else if (err.type === 'disconnected') alert('与服务器断开连接');
                 });
             }
             setupConnection(conn) {
-                conn.on('open', () => { console.log('Connection established'); });
-                conn.on('data', (data) => { if (this.onMessage) this.onMessage(data); });
-                conn.on('close', () => { if (this.onPeerLeave) this.onPeerLeave(); });
+                conn.on('open', () => {
+                    console.log('Connection established');
+                    this.connected = true;
+                    if (!this.isHost) {
+                        this.send({ type: 'guestReady' });
+                    }
+                });
+                conn.on('data', (data) => {
+                    console.log('Received data:', data);
+                    if (this.onMessage) this.onMessage(data);
+                });
+                conn.on('close', () => {
+                    console.log('Connection closed');
+                    this.connected = false;
+                    if (this.onPeerLeave) this.onPeerLeave();
+                });
+                conn.on('error', (err) => {
+                    console.error('Connection error:', err);
+                    this.connected = false;
+                });
             }
-            startGame() { if (this.isHost && this.conn && this.conn.open) { this.send({ type: 'gameStart' }); if (this.onGameStart) this.onGameStart(); } }
-            send(data) { if (this.conn && this.conn.open) this.conn.send({ ...data, from: this.playerId }); }
-            leave() { if (this.conn) this.conn.close(); if (this.peer) this.peer.destroy(); }
+            startGame() {
+                if (this.isHost && this.conn && this.conn.open) {
+                    this.send({ type: 'gameStart' });
+                    if (this.onGameStart) this.onGameStart();
+                }
+            }
+            send(data) {
+                if (this.conn && this.conn.open) {
+                    this.conn.send({ ...data, from: this.playerId });
+                } else {
+                    console.warn('Connection not open, cannot send');
+                }
+            }
+            leave() {
+                if (this.conn) this.conn.close();
+                if (this.peer) this.peer.destroy();
+                this.connected = false;
+            }
             getRoomId() { return this.roomId; }
             getPlayerId() { return this.playerId; }
         }
@@ -203,17 +260,26 @@
                 this.network.onPeerJoin = (playerId) => {
                     if (this.myPlayerId === 1) {
                         document.getElementById('btnStartGame').style.display = 'block';
-                        this.showMessage('玩家2已加入，点击"开始游戏"');
+                        this.showMessage('玩家2已加入，点击"开始游戏"开始对战');
                     }
                 };
                 this.network.onGameStart = () => { this.startGame(); };
                 this.network.onPeerLeave = () => { this.showLobby(); };
-                this.network.onMessage = (data) => { if (data.from === this.myPlayerId) return; this.handleNetworkMessage(data); };
+                this.network.onMessage = (data) => {
+                    if (data.from === this.myPlayerId) return;
+                    this.handleNetworkMessage(data);
+                };
             }
 
             handleNetworkMessage(data) {
                 switch(data.type) {
                     case 'gameStart': this.startGame(); break;
+                    case 'connectionReady':
+                        this.showMessage('已连接，等待房主开始游戏');
+                        break;
+                    case 'guestReady':
+                        // 房主可忽略
+                        break;
                     case 'piecePlaced': this.applyPiecePlacement(data.board, data.index, data.pieceType, data.setupOrder); break;
                     case 'setupConfirmed': this.confirmed[data.player] = true; this.checkBothConfirmed(); break;
                     case 'turnEnd': this.handleRemoteTurnEnd(); break;
@@ -261,7 +327,6 @@
                 this.updateDisplay();
             }
 
-            // 远程行动处理（不增加本地行动计数）
             handleRemoteAction(action, index, direction, sniperPos, fromPlayer) {
                 const remotePlayer = fromPlayer;
                 const enemyBoard = remotePlayer === 1 ? 2 : 1;
@@ -276,7 +341,6 @@
                                 else targetPiece.skull = true;
                             }
                         }
-                        // 被狙击方检查陷阱
                         if (sniperPos !== undefined) {
                             this.checkDecoyTriggerOnDefense(index, sniperPos, remotePlayer);
                         }
@@ -317,7 +381,6 @@
                 }
             }
 
-            // 被狙击方检查陷阱，并生成红色暴露区域
             checkDecoyTriggerOnDefense(targetIndex, sniperPos, sniperBoard) {
                 const techPiece = this.pieces[this.myPlayerId].find(p => p.type === 'tech' && p.alive);
                 if (techPiece && techPiece.decoys && techPiece.decoys.length > 0) {
@@ -332,7 +395,6 @@
                 }
             }
 
-            // 添加陷阱红色暴露区域（双方通用）
             addTrapExposure(board, sniperPos) {
                 const sniperRow = Math.floor(sniperPos / 6);
                 const sniperCol = sniperPos % 6;
@@ -641,12 +703,11 @@
             exposeSniperRandom(sniper) {
                 const sniperRow = Math.floor(sniper.position / 6);
                 const sniperCol = sniper.position % 6;
-                const isHorizontal = Math.random() < 0.5; // true: 2行3列, false: 3行2列
+                const isHorizontal = Math.random() < 0.5;
 
                 let cells = [];
 
                 if (isHorizontal) {
-                    // 横向2行3列：狙击手所在行是 startRow 或 startRow+1
                     const minStartRow = Math.max(0, sniperRow - 1);
                     const maxStartRow = Math.min(4, sniperRow);
                     const startRow = minStartRow + Math.floor(Math.random() * (maxStartRow - minStartRow + 1));
@@ -665,7 +726,6 @@
                         }
                     }
                 } else {
-                    // 纵向3行2列：狙击手所在列是 startCol 或 startCol+1
                     const minStartRow = Math.max(0, sniperRow - 2);
                     const maxStartRow = Math.min(3, sniperRow);
                     const startRow = minStartRow + Math.floor(Math.random() * (maxStartRow - minStartRow + 1));
